@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Net worth ledger</title>
+<meta name="claude:search" content="A personal finance tracker that shows your total net worth and lets you log what you earned and spent each day. It adds up your assets, such as silver and stocks, plus the cash you build from daily earnings minus spending, and charts how the total changes over time. Looks like a mobile money app with a big net worth figure, a daily entry form, an asset breakdown, a cash flow bar chart and a day-by-day ledger. Also called a budget tracker, money diary or wealth dashboard.">
+<meta name="theme-color" content="#1c2128">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Net worth">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Plan: a passbook. One dark graphite "card" carries the net worth figure and its line;
+     everything else is quiet paper with ruled rows. Display face for the figure and headings,
+     a workhorse sans with tabular figures for every column of money. */
+  color-scheme: light;
+  --paper: #f2f4f6;
+  --card: #ffffff;
+  --ink: #151a21;
+  --ink-2: #5a6572;
+  --line: #e3e7ec;
+  --accent: #257de0;
+  --accent-ink: #1d5fc4;
+  --on-accent: #ffffff;
+  --good: #157a43;
+  --bad: #c22f2f;
+  --hero: #1c2128;
+  --hero-2: #2a313b;
+  --hero-ink: #f3f5f8;
+  --hero-ink-2: #a9b2bd;
+  --hero-line: #dfe4ea;
+  --hero-grid: #39414b;
+  --hero-good: #6ee7a0;
+  --hero-bad: #ff8a8a;
+  --flow-in: #0f8f7a;
+  --flow-out: #d9403f;
+  --cat-1: #257de0; --cat-2: #f47230; --cat-3: #00b894; --cat-4: #f2a600;
+  --cat-5: #ee7fac; --cat-6: #008a17; --cat-7: #6a4ce2; --cat-8: #ec4647;
+  --cat-other: #9aa3ad;
+  --shadow: 0 1px 2px rgba(21,26,33,.06), 0 8px 24px rgba(21,26,33,.06);
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0e1114;
+    --card: #171b21;
+    --ink: #eef1f4;
+    --ink-2: #99a3ad;
+    --line: #272d35;
+    --accent: #338ced;
+    --accent-ink: #7fb0ff;
+    --on-accent: #0e1114;
+    --good: #4ccf7e;
+    --bad: #ff7b7b;
+    --hero: #232a33;
+    --hero-2: #2f3843;
+    --flow-in: #0f9f87;
+    --flow-out: #e8615a;
+    --cat-1: #338ced; --cat-2: #e76624; --cat-3: #00a888; --cat-4: #d28e05;
+    --cat-5: #e24d8b; --cat-6: #0aac23; --cat-7: #9887ef; --cat-8: #eb6263;
+    --cat-other: #6b7580;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1114;
+  --card: #171b21;
+  --ink: #eef1f4;
+  --ink-2: #99a3ad;
+  --line: #272d35;
+  --accent: #338ced;
+  --accent-ink: #7fb0ff;
+  --on-accent: #0e1114;
+  --good: #4ccf7e;
+  --bad: #ff7b7b;
+  --hero: #232a33;
+  --hero-2: #2f3843;
+  --flow-in: #0f9f87;
+  --flow-out: #e8615a;
+  --cat-1: #338ced; --cat-2: #e76624; --cat-3: #00a888; --cat-4: #d28e05;
+  --cat-5: #e24d8b; --cat-6: #0aac23; --cat-7: #9887ef; --cat-8: #eb6263;
+  --cat-other: #6b7580;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app { max-width: 560px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 14px; }
+
+/* Header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px 0; }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.brand .date { color: var(--ink-2); font-size: 13px; }
+.iconbtn {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+  display: inline-grid; place-items: center; color: var(--ink-2);
+}
+.iconbtn:hover { color: var(--ink); }
+.iconbtn svg { width: 20px; height: 20px; }
+
+/* Range chips */
+.ranges { display: flex; gap: 6px; }
+.chip {
+  flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 0;
+  font-size: 13px; font-weight: 500; color: var(--ink-2);
+}
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* Cards */
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.card-head h2 { font-size: 17px; font-weight: 600; }
+.card-head .sub { color: var(--ink-2); font-size: 13px; }
+
+/* Hero */
+.hero {
+  background: linear-gradient(155deg, var(--hero-2) 0%, var(--hero) 55%);
+  color: var(--hero-ink); border-radius: 18px; padding: 18px 18px 14px; box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.05) 50%, rgba(255,255,255,0) 65%);
+}
+.hero .label { font-size: 13px; color: var(--hero-ink-2); display: flex; justify-content: space-between; align-items: center; }
+.hero .value {
+  font-family: var(--font-display); font-weight: 600; font-size: 50px; letter-spacing: -0.03em; line-height: 1.05;
+  margin-top: 4px; font-variation-settings: "opsz" 96; overflow-wrap: anywhere;
+}
+.hero .delta { margin-top: 6px; font-size: 14px; color: var(--hero-ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hero .delta .pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+  background: rgba(255,255,255,.08); color: var(--hero-ink); font-variant-numeric: tabular-nums;
+}
+.hero .delta .pill.up { color: var(--hero-good); }
+.hero .delta .pill.down { color: var(--hero-bad); }
+.hero .chart { margin-top: 12px; position: relative; }
+.hero .chart svg { display: block; width: 100%; height: 150px; touch-action: pan-y; overflow: visible; }
+.hero .chart .tt { background: var(--hero-ink); color: var(--hero); }
+.hero .empty { color: var(--hero-ink-2); font-size: 13px; margin-top: 10px; }
+
+/* Tooltips */
+.tt {
+  position: absolute; pointer-events: none; background: var(--ink); color: var(--paper);
+  border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.35; white-space: nowrap;
+  transform: translate(-50%, 0); z-index: 3; box-shadow: var(--shadow); display: none;
+}
+.tt b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt .k { display: inline-block; width: 10px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+.tt.show { display: block; }
+
+/* Log form */
+.log .today { color: var(--ink-2); font-size: 13px; }
+.form { display: grid; gap: 10px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+.field .in {
+  display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  padding: 0 10px; height: 44px; gap: 6px;
+}
+.field .in:focus-within { border-color: var(--accent); }
+.field .in .cur { color: var(--ink-2); font-size: 14px; }
+.field input, .field select {
+  border: 0; background: transparent; width: 100%; min-width: 0; height: 100%; outline: none; font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.field input[type="date"] { font-size: 15px; }
+.field.in-money .in { border-left: 3px solid var(--flow-in); }
+.field.out-money .in { border-left: 3px solid var(--flow-out); }
+.btn {
+  height: 46px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent);
+  font-weight: 600; font-size: 15px; padding: 0 16px;
+}
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.btn.small { height: 34px; font-size: 13px; padding: 0 12px; border-radius: 9px; }
+.btn.danger { background: transparent; border: 1px solid var(--bad); color: var(--bad); }
+.form-actions { display: flex; gap: 8px; align-items: center; }
+.form-actions .btn { flex: 1; }
+.editing-note { font-size: 13px; color: var(--ink-2); }
+
+/* Assets */
+.segbar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--line); margin-bottom: 12px; }
+.segbar span { display: block; height: 100%; min-width: 0; }
+.alist { display: grid; }
+.arow { display: grid; grid-template-columns: 12px 1fr auto auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.arow:first-child { border-top: 0; }
+.sw { width: 12px; height: 12px; border-radius: 3px; }
+.arow .name { font-weight: 500; }
+.arow .meta { font-size: 12px; color: var(--ink-2); }
+.arow .val { text-align: right; font-weight: 600; }
+.arow .share { font-size: 12px; color: var(--ink-2); text-align: right; }
+.arow .edit { border: 1px solid var(--line); background: transparent; border-radius: 8px; height: 30px; padding: 0 10px; font-size: 13px; color: var(--ink-2); }
+.aedit { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; padding-top: 6px; }
+.aedit .in { flex: 1; display: flex; align-items: center; border: 1px solid var(--accent); border-radius: 10px; padding: 0 10px; height: 40px; gap: 6px; background: var(--paper); }
+.aedit input { border: 0; background: transparent; outline: none; width: 100%; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* Flow chart */
+.kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.kpi { flex: 1 1 auto; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.kpi .l { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.kpi .l .sw { width: 8px; height: 8px; border-radius: 2px; }
+.kpi .v { font-weight: 600; font-size: 15px; margin-top: 2px; white-space: nowrap; }
+.kpi .v.up { color: var(--good); }
+.kpi .v.down { color: var(--bad); }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.flowchart { position: relative; }
+.flowchart svg { display: block; width: 100%; height: 218px; touch-action: pan-y; overflow: visible; }
+.flow-empty { color: var(--ink-2); font-size: 13px; padding: 20px 0; text-align: center; }
+
+/* Ledger */
+.ledger table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ledger th { text-align: right; font-size: 11px; font-weight: 500; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.ledger th:first-child, .ledger td:first-child { text-align: left; }
+.ledger td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+.ledger tr.day { cursor: pointer; }
+.ledger tr.day:hover td { background: color-mix(in srgb, var(--line) 35%, transparent); }
+.ledger td.in { color: var(--good); }
+.ledger td.out { color: var(--bad); }
+.ledger td .d { font-weight: 500; }
+.ledger td .wd { color: var(--ink-2); font-size: 12px; display: block; }
+.ledger .items td { padding: 0 0 10px; }
+.item { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 10px; border-left: 2px solid var(--line); font-size: 13px; margin-top: 6px; }
+.item .amt { font-weight: 600; min-width: 70px; text-align: left; }
+.item .amt.in { color: var(--good); } .item .amt.out { color: var(--bad); }
+.item .note { color: var(--ink-2); flex: 1; text-align: left; overflow-wrap: anywhere; }
+.item button { border: 1px solid var(--line); background: transparent; border-radius: 7px; height: 28px; padding: 0 9px; font-size: 12px; color: var(--ink-2); }
+.item button.confirm { border-color: var(--bad); color: var(--bad); }
+.ledger .more { width: 100%; margin-top: 10px; }
+.ledger .none { color: var(--ink-2); font-size: 13px; padding: 10px 0; }
+
+/* First run banner */
+.banner { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+.banner h2 { font-size: 17px; }
+.banner p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.banner .form-actions .btn { flex: initial; }
+
+/* Status line */
+.status { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; padding: 0 4px; }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+.status.ok .dot { background: var(--good); }
+.status.warn .dot { background: var(--cat-4); }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+  background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: 10px; font-size: 14px; opacity: 0;
+  transition: opacity .2s, transform .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 20;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Settings sheet */
+.sheet-bg { position: fixed; inset: 0; background: rgba(10,13,17,.5); display: none; z-index: 10; }
+.sheet-bg.open { display: block; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 18px 18px 0 0; z-index: 11;
+  max-height: 88%; overflow: auto; transform: translateY(100%); transition: transform .25s ease; padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow); max-width: 560px; margin: 0 auto; visibility: hidden;
+  transition: transform .25s ease, visibility 0s linear .25s;
+}
+.sheet.open { transform: translateY(0); visibility: visible; transition: transform .25s ease, visibility 0s; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 6px auto 10px; }
+.sheet h2 { font-size: 20px; margin-bottom: 4px; }
+.sheet section { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.sheet section:first-of-type { border-top: 0; }
+.sheet h3 { font-size: 15px; font-weight: 600; }
+.sheet p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.sheet textarea { width: 100%; min-height: 90px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); padding: 8px 10px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.sheet ol { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13px; display: grid; gap: 4px; }
+.inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.inline .field { flex: 1; min-width: 120px; }
+.asset-admin { display: grid; gap: 6px; }
+.asset-admin .r { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.asset-admin .r .btn { height: 30px; font-size: 12px; padding: 0 10px; }
+claude-share { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .toast { transition: none; }
+}
+@media (max-width: 360px) {
+  .hero .value { font-size: 42px; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Net worth</h1>
+      <span class="date" id="todayLabel"></span>
+    </div>
+    <button class="iconbtn" id="openSettings" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+    </button>
+  </header>
+
+  <div class="banner" id="firstRun" hidden>
+    <h2>Start your ledger</h2>
+    <p id="firstRunText">Your silver and stocks are filled in below from what you told me. Adjust anything with Update, pick your currency, then save to start tracking.</p>
+    <div class="inline">
+      <div class="field"><label for="setupCurrency">Currency</label><div class="in"><select id="setupCurrency"></select></div></div>
+      <div class="field"><label for="setupCash">Cash you hold now</label><div class="in"><span class="cur" id="setupCashCur">$</span><input id="setupCash" type="text" inputmode="decimal" placeholder="0"></div></div>
+    </div>
+    <div class="form-actions"><button class="btn" id="startTracking" type="button">Save and start tracking</button></div>
+  </div>
+
+  <div class="ranges" role="group" aria-label="Time range" id="ranges">
+    <button class="chip" type="button" data-range="7" aria-pressed="false">7 days</button>
+    <button class="chip" type="button" data-range="30" aria-pressed="true">30 days</button>
+    <button class="chip" type="button" data-range="90" aria-pressed="false">90 days</button>
+    <button class="chip" type="button" data-range="all" aria-pressed="false">All</button>
+  </div>
+
+  <section class="hero" aria-labelledby="heroLabel">
+    <div class="label"><span id="heroLabel">Total net worth</span><span id="heroAsOf">today</span></div>
+    <div class="value num-hero" id="heroValue">—</div>
+    <div class="delta" id="heroDelta"></div>
+    <div class="chart" id="nwChart"></div>
+    <div class="empty" id="nwEmpty" hidden></div>
+  </section>
+
+  <section class="card log" aria-labelledby="logTitle">
+    <div class="card-head"><h2 id="logTitle">Log a day</h2><span class="today" id="todaySummary"></span></div>
+    <form class="form" id="logForm" autocomplete="off">
+      <div class="field"><label for="fDate">Day</label><div class="in"><input id="fDate" type="date" required></div></div>
+      <div class="row2">
+        <div class="field in-money"><label for="fIn">Earned</label><div class="in"><span class="cur cur-sym">$</span><input id="fIn" type="text" inputmode="decimal" placeholder="0"></div></div>
+        <div class="field out-money"><label for="fOut">Spent</label><div class="in"><span class="cur cur-sym">$</span><input id="fOut" type="text" inputmode="decimal" placeholder="0"></div></div>
+      </div>
+      <div class="field"><label for="fNote">Note (optional)</label><div class="in"><input id="fNote" type="text" maxlength="80" placeholder="Pay day, groceries, fuel…"></div></div>
+      <div class="form-actions">
+        <button class="btn" id="addBtn" type="submit">Add to day</button>
+        <button class="btn ghost" id="cancelEdit" type="button" hidden>Cancel</button>
+      </div>
+      <div class="editing-note" id="editingNote" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="assetsTitle">
+    <div class="card-head"><h2 id="assetsTitle">What it is made of</h2><span class="sub" id="assetsSub"></span></div>
+    <div class="segbar" id="segbar" aria-hidden="true"></div>
+    <div class="alist" id="alist"></div>
+  </section>
+
+  <section class="card" aria-labelledby="flowTitle">
+    <div class="card-head"><h2 id="flowTitle">Cash flow</h2><span class="sub" id="flowSub"></span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="l"><i class="sw" style="background:var(--flow-in)"></i>Earned</div><div class="v num" id="kIn">—</div></div>
+      <div class="kpi"><div class="l"><i class="sw" style="background:var(--flow-out)"></i>Spent</div><div class="v num" id="kOut">—</div></div>
+      <div class="kpi"><div class="l">Net</div><div class="v num" id="kNet">—</div></div>
+    </div>
+    <div class="flowchart" id="flowChart"></div>
+  </section>
+
+  <section class="card ledger" aria-labelledby="ledgerTitle">
+    <div class="card-head"><h2 id="ledgerTitle">Ledger</h2><span class="sub">Tap a day to see its entries</span></div>
+    <table>
+      <thead><tr><th scope="col">Day</th><th scope="col">Earned</th><th scope="col">Spent</th><th scope="col">Net worth</th></tr></thead>
+      <tbody id="ledgerBody"></tbody>
+    </table>
+    <div class="none" id="ledgerNone" hidden>Nothing logged yet. Your first entry will appear here.</div>
+    <button class="btn ghost small more" id="moreBtn" type="button" hidden>Show earlier days</button>
+  </section>
+
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">Loading…</span></div>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <h2 id="sheetTitle">Settings</h2>
+  <section>
+    <h3>Money</h3>
+    <div class="inline">
+      <div class="field"><label for="sCurrency">Currency</label><div class="in"><select id="sCurrency"></select></div></div>
+      <div class="field"><label for="sCash">Starting cash</label><div class="in"><span class="cur cur-sym">$</span><input id="sCash" type="text" inputmode="decimal" placeholder="0"></div></div>
+    </div>
+    <p>Starting cash is the cash you held on the day you began. Daily earnings add to it and spending takes from it.</p>
+  </section>
+  <section>
+    <h3>Assets</h3>
+    <div class="asset-admin" id="assetAdmin"></div>
+    <div class="inline">
+      <div class="field"><label for="newAssetName">New asset</label><div class="in"><input id="newAssetName" type="text" maxlength="30" placeholder="Crypto, car, savings…"></div></div>
+      <div class="field"><label for="newAssetValue">Value</label><div class="in"><span class="cur cur-sym">$</span><input id="newAssetValue" type="text" inputmode="decimal" placeholder="0"></div></div>
+      <button class="btn small" id="addAsset" type="button">Add</button>
+    </div>
+  </section>
+  <section>
+    <h3>Add to your home screen</h3>
+    <ol>
+      <li>iPhone or iPad: open this page in Safari, tap Share, then “Add to Home Screen”.</li>
+      <li>Android: open it in Chrome, tap the ⋮ menu, then “Add to Home screen”.</li>
+    </ol>
+  </section>
+  <section>
+    <h3>Backup</h3>
+    <p>Copy your data as text to keep a backup, or paste a backup here to restore it.</p>
+    <div class="inline"><button class="btn ghost small" id="copyData" type="button">Copy my data</button><button class="btn ghost small" id="showData" type="button">Show as text</button></div>
+    <textarea id="dataBox" placeholder="Paste a backup here, then tap Restore" aria-label="Backup text"></textarea>
+    <div class="inline"><button class="btn small" id="restoreData" type="button">Restore from text</button><button class="btn danger small" id="wipeData" type="button">Delete all data</button></div>
+  </section>
+  <section>
+    <h3>Sharing</h3>
+    <p>This ledger is private to you unless you share it.</p>
+    <claude-share></claude-share>
+  </section>
+  <section>
+    <button class="btn ghost" id="closeSettings" type="button">Done</button>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+"use strict";
+
+/* ---------- constants ---------- */
+const CURRENCIES = [["USD","US dollar"],["GBP","British pound"],["EUR","Euro"],["AUD","Australian dollar"],["CAD","Canadian dollar"],["NZD","New Zealand dollar"],["CHF","Swiss franc"],["SEK","Swedish krona"],["NOK","Norwegian krone"],["DKK","Danish krone"],["JPY","Japanese yen"],["INR","Indian rupee"],["ZAR","South African rand"],["SGD","Singapore dollar"],["HKD","Hong Kong dollar"],["BRL","Brazilian real"],["MXN","Mexican peso"],["PLN","Polish zloty"],["CZK","Czech koruna"],["AED","UAE dirham"]];
+const LS_KEY = "nwt.v1";
+const LS_RANGE = "nwt.range";
+const PAGE = 14;
+
+/* ---------- small helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, "0");
+const r2 = (x) => Math.round(x * 100) / 100;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+function el(tag, attrs, children) {
+  const n = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === "class") n.className = attrs[k];
+    else if (k === "text") n.textContent = attrs[k];
+    else if (k === "html") { /* never used with user data */ n.innerHTML = attrs[k]; }
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] === false || attrs[k] == null) {}
+    else n.setAttribute(k, attrs[k]);
+  }
+  (children || []).forEach((c) => { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, children) {
+  const n = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const k in attrs) { if (k === "text") n.textContent = attrs[k]; else if (k === "style") n.style.cssText = attrs[k]; else n.setAttribute(k, attrs[k]); }
+  (children || []).forEach((c) => c && n.appendChild(c));
+  return n;
+}
+
+/* ---------- dates ---------- */
+const dateToKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const keyToDate = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const todayKey = () => dateToKey(new Date());
+const addDays = (k, n) => { const d = keyToDate(k); d.setDate(d.getDate() + n); return dateToKey(d); };
+const daysBetween = (a, b) => Math.round((keyToDate(b) - keyToDate(a)) / 86400000);
+const isKey = (k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(keyToDate(k).getTime());
+function fmtDay(k, withYear) {
+  const d = keyToDate(k);
+  const o = { day: "numeric", month: "short" };
+  if (withYear || d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+  return d.toLocaleDateString(undefined, o);
+}
+const weekday = (k) => keyToDate(k).toLocaleDateString(undefined, { weekday: "short" });
+function weekStart(k) { const d = keyToDate(k); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return dateToKey(d); }
+
+/* ---------- money ---------- */
+let CUR = "USD", SYM = "$", fmtMoney = null;
+function setCurrency(code) {
+  CUR = CURRENCIES.some((c) => c[0] === code) ? code : "USD";
+  try {
+    fmtMoney = new Intl.NumberFormat(undefined, { style: "currency", currency: CUR });
+    const part = fmtMoney.formatToParts(1).find((p) => p.type === "currency");
+    SYM = part ? part.value : CUR;
+  } catch (e) { fmtMoney = null; SYM = CUR + " "; }
+  document.querySelectorAll(".cur-sym").forEach((n) => { n.textContent = SYM; });
+}
+function money(v, signed) {
+  const s = fmtMoney ? fmtMoney.format(Math.abs(v)) : SYM + Math.abs(v).toFixed(2);
+  if (signed) return (v < 0 ? "−" : "+") + s;
+  return (v < 0 ? "−" : "") + s;
+}
+function decimalsOf(x) { const t = String(x); const i = t.indexOf("."); return i < 0 ? 0 : Math.min(2, t.length - i - 1); }
+function axisFmt(v, step, maxAbs) {
+  const a = Math.abs(v);
+  if (maxAbs >= 10000) return SYM + (a / 1000).toFixed(decimalsOf(step / 1000)) + "K";
+  return SYM + Math.round(a).toLocaleString();
+}
+function parseAmount(str) {
+  if (str == null) return null;
+  let s = String(str).trim();
+  if (!s) return null;
+  s = s.replace(/[^\d.,-]/g, "");
+  if (s.includes(",") && s.includes(".")) s = s.replace(/,/g, "");
+  else if (s.includes(",")) s = /,\d{1,2}$/.test(s) ? s.replace(",", ".") : s.replace(/,/g, "");
+  const v = parseFloat(s);
+  if (!isFinite(v)) return NaN;
+  return r2(v);
+}
+function niceStep(raw) {
+  if (!(raw > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  const n = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+  return n * p;
+}
+
+/* ---------- state ---------- */
+let S = null;        // saved settings, or null before first save
+let M = {};          // { "YYYY-MM": { days: { "YYYY-MM-DD": [items] } } }
+let draft = null;    // suggested setup shown before the first save
+let mode = "boot";   // boot | db | local
+let ready = false;
+let range = "30";
+let expanded = {};
+let shown = PAGE;
+let editing = null;  // { id, day }
+let dateTouched = false;
+let TODAY = todayKey();
+let storage = { settingsRef: null, monthsRef: null };
+
+function defaultSettings() {
+  return {
+    v: 1, currency: "USD", startingCash: 0, startDate: TODAY,
+    assets: [
+      { id: "silver", name: "Silver", slot: 2, history: [{ d: TODAY, v: 1200 }] },
+      { id: "stocks", name: "Stock market", slot: 3, history: [{ d: TODAY, v: 10000 }] },
+    ],
+    updatedAt: Date.now(),
+  };
+}
+function normalizeSettings(o) {
+  const s = defaultSettings();
+  if (!o || typeof o !== "object") return s;
+  s.currency = typeof o.currency === "string" ? o.currency : "USD";
+  s.startingCash = isFinite(Number(o.startingCash)) ? r2(Number(o.startingCash)) : 0;
+  s.startDate = isKey(o.startDate) ? o.startDate : TODAY;
+  s.assets = Array.isArray(o.assets) ? o.assets.filter((a) => a && typeof a === "object").map((a, i) => ({
+    id: typeof a.id === "string" ? a.id : "a" + i,
+    name: typeof a.name === "string" ? a.name.slice(0, 40) : "Asset",
+    slot: Number.isInteger(a.slot) ? a.slot : 0,
+    history: Array.isArray(a.history) ? a.history.filter((h) => h && isKey(h.d) && isFinite(Number(h.v))).map((h) => ({ d: h.d, v: r2(Number(h.v)) })).sort((x, y) => x.d < y.d ? -1 : 1) : [],
+  })) : [];
+  s.updatedAt = Number(o.updatedAt) || Date.now();
+  return s;
+}
+function normalizeMonths(o) {
+  const out = {};
+  if (!o || typeof o !== "object") return out;
+  for (const mk in o) {
+    const days = o[mk] && o[mk].days;
+    if (!days || typeof days !== "object") continue;
+    const nd = {};
+    for (const dk in days) {
+      if (!isKey(dk) || dk.slice(0, 7) !== mk) continue;
+      const items = Array.isArray(days[dk]) ? days[dk] : [];
+      const ni = items.filter((it) => it && (it.t === "in" || it.t === "out") && isFinite(Number(it.a))).map((it) => ({
+        id: typeof it.id === "string" ? it.id : uid(), t: it.t, a: r2(Math.abs(Number(it.a))), n: typeof it.n === "string" ? it.n.slice(0, 80) : "", ts: Number(it.ts) || 0,
+      }));
+      if (ni.length) nd[dk] = ni;
+    }
+    out[mk] = { days: nd };
+  }
+  return out;
+}
+const cur = () => S || draft;
+function nextSlot(assets) {
+  for (let s = 2; s <= 8; s++) if (!assets.some((a) => a.slot === s)) return s;
+  return 0;
+}
+const slotColor = (slot) => slot >= 1 && slot <= 8 ? `var(--cat-${slot})` : "var(--cat-other)";
+
+/* ---------- derived figures ---------- */
+function allItems() {
+  const out = [];
+  for (const mk in M) { const days = M[mk].days || {}; for (const dk in days) days[dk].forEach((it) => out.push({ ...it, day: dk })); }
+  return out;
+}
+function dayTotals(dk) {
+  const items = (M[dk.slice(0, 7)] && M[dk.slice(0, 7)].days && M[dk.slice(0, 7)].days[dk]) || [];
+  let i = 0, o = 0;
+  items.forEach((it) => { if (it.t === "in") i += it.a; else o += it.a; });
+  return { in: r2(i), out: r2(o), items };
+}
+function assetValueOn(a, dk) {
+  let v = 0;
+  for (const h of a.history) { if (h.d <= dk) v = h.v; else break; }
+  return v;
+}
+function currentAssetValue(a) { return a.history.length ? a.history[a.history.length - 1].v : 0; }
+function computeDaily() {
+  const s = cur();
+  let start = s.startDate;
+  for (const mk in M) for (const dk in (M[mk].days || {})) if (dk < start) start = dk;
+  s.assets.forEach((a) => a.history.forEach((h) => { if (h.d < start) start = h.d; }));
+  if (start > TODAY) start = TODAY;
+  const n = daysBetween(start, TODAY) + 1;
+  const out = [];
+  let cash = s.startingCash;
+  let dk = start;
+  for (let i = 0; i < n; i++) {
+    const t = dayTotals(dk);
+    cash = r2(cash + t.in - t.out);
+    let assets = 0;
+    s.assets.forEach((a) => { assets += assetValueOn(a, dk); });
+    out.push({ d: dk, in: t.in, out: t.out, cash, assets: r2(assets), nw: r2(cash + assets) });
+    dk = addDays(dk, 1);
+  }
+  return out;
+}
+function rangeSlice(daily) {
+  if (range === "all") return daily;
+  const n = Number(range);
+  return daily.length > n ? daily.slice(daily.length - n) : daily;
+}
+const rangeLabel = () => range === "all" ? "since you started" : `last ${range} days`;
+
+/* ---------- storage ---------- */
+const pendingWrites = new Map();
+const inflight = new Set();
+function queueWrite(ref, data) {
+  pendingWrites.set(ref.path, { ref, data, retried: false });
+  flush(ref.path);
+}
+async function flush(path) {
+  if (inflight.has(path)) return;
+  const job = pendingWrites.get(path);
+  if (!job) return;
+  pendingWrites.delete(path);
+  inflight.add(path);
+  setStatus("ok", "Saving…");
+  try {
+    await job.ref.set(job.data);
+    if (!pendingWrites.size && inflight.size === 1) setStatus("ok", "Synced to your Claude account");
+  } catch (e) {
+    const code = (e && e.code) || "error";
+    if (code === "unavailable" && !job.retried) {
+      job.retried = true;
+      await sleep(600 + Math.random() * 900);
+      if (!pendingWrites.has(path)) pendingWrites.set(path, job);
+    } else {
+      setStatus("warn", "Couldn't save the last change (" + code + ")");
+      toast(code === "quota_exceeded" ? "Storage is full. Delete some old entries." : "Couldn't save. Check your connection and try again.");
+    }
+  } finally {
+    inflight.delete(path);
+    if (pendingWrites.has(path)) flush(path);
+  }
+}
+function persistLocal() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ S, M })); }
+  catch (e) { toast("Couldn't save on this device."); }
+}
+function saveSettings() {
+  if (!S) return;
+  S.updatedAt = Date.now();
+  if (mode === "db") queueWrite(storage.settingsRef, JSON.parse(JSON.stringify(S)));
+  else persistLocal();
+}
+function saveMonth(mk) {
+  if (mode === "db") queueWrite(storage.monthsRef.doc(mk), { days: JSON.parse(JSON.stringify((M[mk] && M[mk].days) || {})) });
+  else persistLocal();
+}
+function commitDraft() {
+  if (S) return false;
+  S = draft; draft = null;
+  saveSettings();
+  return true;
+}
+async function wipeAll() {
+  const months = Object.keys(M);
+  S = null; M = {}; draft = defaultSettings(); expanded = {}; editing = null;
+  if (mode === "db") {
+    try {
+      await storage.settingsRef.delete();
+      for (const mk of months) await storage.monthsRef.doc(mk).delete();
+    } catch (e) { toast("Some data couldn't be deleted. Try again."); }
+  } else {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  }
+  render();
+}
+
+function startLocal() {
+  mode = "local";
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const o = JSON.parse(raw); S = o && o.S ? normalizeSettings(o.S) : null; M = normalizeMonths(o && o.M); }
+  } catch (e) { S = null; M = {}; }
+  if (!S) draft = defaultSettings();
+  ready = true;
+  setStatus("", "Saved on this device only");
+  render();
+}
+function startDb(db, id) {
+  mode = "db";
+  const settingsRef = db.doc("data/users/" + id + "/finance");
+  const monthsRef = settingsRef.collection("months");
+  storage = { settingsRef, monthsRef };
+  let gotS = false, gotM = false;
+  const timer = setTimeout(() => { if (!ready) setStatus("warn", "Can't reach your saved data yet. Still trying…"); }, 10000);
+  const maybeReady = () => {
+    if (!ready && gotS && gotM) {
+      ready = true; clearTimeout(timer);
+      if (!S) draft = defaultSettings();
+      setStatus("ok", "Synced to your Claude account");
+    }
+  };
+  settingsRef.onSnapshot((snap) => {
+    S = snap.exists ? normalizeSettings(snap.data()) : null;
+    if (S) draft = null; else if (ready) draft = draft || defaultSettings();
+    if (!snap.metadata.fromCache) gotS = true;
+    maybeReady(); render();
+  }, (err) => { setStatus("warn", "Saved data unavailable (" + (err && err.code) + "). Reopen the page to retry."); });
+  monthsRef.onSnapshot((qs) => {
+    const next = {};
+    qs.docs.forEach((d) => { const b = d.data(); if (b && b.days && typeof b.days === "object") next[d.id] = { days: b.days }; });
+    M = normalizeMonths(next);
+    if (!qs.metadata.fromCache) gotM = true;
+    maybeReady(); render();
+  }, (err) => { setStatus("warn", "Saved data unavailable (" + (err && err.code) + "). Reopen the page to retry."); });
+}
+async function initStorage() {
+  if (!window.claude || typeof window.claude.use !== "function") { startLocal(); return; }
+  setStatus("", "Connecting to your saved data…");
+  const slow = setTimeout(() => { if (!ready) setStatus("warn", "Still connecting to your saved data…"); }, 10000);
+  let db = null, id = null;
+  try {
+    db = await window.claude.use("db");
+    if (db) { const user = await window.claude.use("user"); id = user ? await user.id() : null; }
+  } catch (e) { db = null; }
+  clearTimeout(slow);
+  if (!db || !id) { startLocal(); return; }
+  startDb(db, id);
+}
+
+/* ---------- UI: status & toast ---------- */
+function setStatus(cls, text) {
+  const s = $("status"); s.className = "status" + (cls ? " " + cls : "");
+  $("statusText").textContent = text;
+}
+let toastTimer = 0;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------- render ---------- */
+function render() {
+  TODAY = todayKey();
+  $("todayLabel").textContent = weekday(TODAY) + " " + fmtDay(TODAY);
+  const s = cur();
+  if (!s) { return; }
+  setCurrency(s.currency);
+  $("firstRun").hidden = !(ready && !S);
+  if (ready && !S) {
+    const sel = $("setupCurrency"); if (sel.value !== s.currency) sel.value = s.currency;
+    $("setupCashCur").textContent = SYM;
+  }
+  const daily = computeDaily();
+  const slice = rangeSlice(daily);
+  renderHero(daily, slice);
+  renderLog();
+  renderAssets(daily);
+  renderFlow(slice);
+  renderLedger(daily);
+  renderSettings();
+  const addBtn = $("addBtn");
+  addBtn.disabled = !ready;
+  if (!ready) addBtn.textContent = "Loading…"; else addBtn.textContent = editing ? "Save change" : "Add to day";
+}
+
+function renderHero(daily, slice) {
+  const last = daily[daily.length - 1];
+  const v = $("heroValue");
+  const txt = money(last.nw);
+  v.textContent = txt;
+  v.style.fontSize = txt.length > 14 ? "32px" : txt.length > 11 ? "40px" : "";
+  $("heroAsOf").textContent = "as of today";
+  const d = $("heroDelta"); d.textContent = "";
+  if (slice.length >= 2) {
+    const first = slice[0];
+    const diff = r2(last.nw - first.nw);
+    const pct = first.nw !== 0 ? (diff / Math.abs(first.nw)) * 100 : null;
+    const pill = el("span", { class: "pill " + (diff > 0 ? "up" : diff < 0 ? "down" : "") , text: (diff === 0 ? "" : "") + money(diff, true) + (pct != null ? " (" + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(1) + "%)" : "") });
+    const over = slice.length < daily.length ? rangeLabel() : "since you started, " + fmtDay(first.d);
+    d.appendChild(pill); d.appendChild(el("span", { text: over }));
+  } else {
+    d.appendChild(el("span", { text: "Tracking since today. The line grows as you log days." }));
+  }
+  drawLine($("nwChart"), slice);
+}
+
+function drawLine(host, pts) {
+  host.textContent = "";
+  const W = Math.max(260, host.clientWidth || 340), H = 150;
+  const mL = 52, mR = 14, mT = 10, mB = 22;
+  const pw = W - mL - mR, ph = H - mT - mB;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", tabindex: "0", "aria-label": "Net worth over time" });
+  const vals = pts.map((p) => p.nw);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  let step;
+  if (hi === lo) { step = niceStep(Math.max(Math.abs(hi) * 0.03, 1)); lo = Math.floor(lo / step) * step - step; hi = Math.ceil(hi / step) * step + step; }
+  else { step = niceStep((hi - lo) / 2.5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; }
+  const maxAbs = Math.max(Math.abs(lo), Math.abs(hi));
+  const x = (i) => pts.length === 1 ? mL + pw / 2 : mL + (i / (pts.length - 1)) * pw;
+  const y = (v) => mT + ph - ((v - lo) / (hi - lo)) * ph;
+  // grid + y labels
+  const nTicks = Math.round((hi - lo) / step);
+  for (let k = 0; k <= nTicks; k++) {
+    const t = r2(lo + k * step);
+    const yy = y(t);
+    svg.appendChild(sv("line", { x1: mL, x2: W - mR, y1: yy, y2: yy, style: "stroke: var(--hero-grid); stroke-width: 1" }));
+    svg.appendChild(sv("text", { x: mL - 8, y: yy + 4, "text-anchor": "end", style: "fill: var(--hero-ink-2); font-size: 11px; font-variant-numeric: tabular-nums", text: axisFmt(t, step, maxAbs) }));
+  }
+  // x labels
+  const xl = [0]; if (pts.length > 2) xl.push(Math.floor((pts.length - 1) / 2)); if (pts.length > 1) xl.push(pts.length - 1);
+  xl.forEach((i, k) => {
+    const anchor = k === 0 && pts.length > 1 ? "start" : (i === pts.length - 1 && pts.length > 1) ? "end" : "middle";
+    svg.appendChild(sv("text", { x: x(i), y: H - 6, "text-anchor": anchor, style: "fill: var(--hero-ink-2); font-size: 11px", text: fmtDay(pts[i].d) }));
+  });
+  if (pts.length >= 2) {
+    let dPath = "", aPath = "";
+    pts.forEach((p, i) => { dPath += (i ? " L" : "M") + x(i).toFixed(1) + " " + y(p.nw).toFixed(1); });
+    aPath = dPath + ` L${x(pts.length - 1).toFixed(1)} ${(mT + ph).toFixed(1)} L${x(0).toFixed(1)} ${(mT + ph).toFixed(1)} Z`;
+    svg.appendChild(sv("path", { d: aPath, style: "fill: var(--hero-line); fill-opacity: .1" }));
+    svg.appendChild(sv("path", { d: dPath, style: "fill: none; stroke: var(--hero-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round" }));
+  }
+  const endI = pts.length - 1;
+  svg.appendChild(sv("circle", { cx: x(endI), cy: y(pts[endI].nw), r: 6, style: "fill: var(--hero)" }));
+  svg.appendChild(sv("circle", { cx: x(endI), cy: y(pts[endI].nw), r: 4, style: "fill: var(--hero-line)" }));
+  // hover layer
+  const cross = sv("line", { x1: 0, x2: 0, y1: mT, y2: mT + ph, style: "stroke: var(--hero-ink-2); stroke-width: 1; display: none" });
+  const dotRing = sv("circle", { r: 6, style: "fill: var(--hero); display: none" });
+  const dot = sv("circle", { r: 4, style: "fill: var(--hero-line); display: none" });
+  svg.appendChild(cross); svg.appendChild(dotRing); svg.appendChild(dot);
+  host.appendChild(svg);
+  const tt = el("div", { class: "tt" }); host.appendChild(tt);
+  let idx = -1;
+  const show = (i) => {
+    idx = i; const p = pts[i]; const px = x(i), py = y(p.nw);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.style.display = "";
+    dotRing.setAttribute("cx", px); dotRing.setAttribute("cy", py); dotRing.style.display = "";
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.style.display = "";
+    tt.textContent = ""; tt.appendChild(el("b", { text: money(p.nw) })); tt.appendChild(el("div", { text: weekday(p.d) + " " + fmtDay(p.d, true) }));
+    const scale = host.clientWidth / W;
+    const left = Math.min(Math.max(px * scale, 60), host.clientWidth - 60);
+    tt.style.left = left + "px"; tt.style.top = Math.max(0, py * scale - 54) + "px"; tt.classList.add("show");
+  };
+  const hide = () => { idx = -1; cross.style.display = "none"; dotRing.style.display = "none"; dot.style.display = "none"; tt.classList.remove("show"); };
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * (W / r.width);
+    let best = 0, bd = Infinity; pts.forEach((p, i) => { const d = Math.abs(x(i) - px); if (d < bd) { bd = d; best = i; } });
+    show(best);
+  });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => show(endI));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); show(Math.max(0, (idx < 0 ? endI : idx) - 1)); }
+    if (e.key === "ArrowRight") { e.preventDefault(); show(Math.min(endI, (idx < 0 ? endI : idx) + 1)); }
+  });
+}
+
+function renderLog() {
+  const t = dayTotals(TODAY);
+  $("todaySummary").textContent = t.items.length ? `Today: ${money(t.in, true)} · ${money(-t.out, true)}` : "Nothing logged today yet";
+  const f = $("fDate"); f.max = TODAY;
+  if (!dateTouched && !editing) f.value = TODAY;
+  $("cancelEdit").hidden = !editing;
+  $("editingNote").hidden = !editing;
+  if (editing) $("editingNote").textContent = "Editing an entry from " + fmtDay(editing.day) + ". Saving replaces it.";
+}
+
+function renderAssets(daily) {
+  const s = cur();
+  const last = daily[daily.length - 1];
+  const rows = [{ id: "__cash", name: "Cash", slot: 1, value: last.cash, meta: "Starting cash plus everything earned minus spent", derived: true }];
+  s.assets.forEach((a) => {
+    const h = a.history[a.history.length - 1];
+    rows.push({ id: a.id, name: a.name, slot: a.slot, value: currentAssetValue(a), meta: h ? "Updated " + fmtDay(h.d) : "No value yet", derived: false });
+  });
+  rows.sort((a, b) => (a.slot || 9) - (b.slot || 9));
+  const posTotal = rows.reduce((acc, r) => acc + Math.max(0, r.value), 0);
+  const bar = $("segbar"); bar.textContent = "";
+  rows.forEach((r) => { if (r.value > 0) bar.appendChild(el("span", { style: `width:${(r.value / posTotal * 100).toFixed(2)}%; background:${slotColor(r.slot)}` })); });
+  $("assetsSub").textContent = s.assets.length + " asset" + (s.assets.length === 1 ? "" : "s") + " + cash";
+  const list = $("alist"); list.textContent = "";
+  rows.forEach((r) => {
+    const row = el("div", { class: "arow" });
+    row.appendChild(el("i", { class: "sw", style: "background:" + slotColor(r.slot) }));
+    row.appendChild(el("div", {}, [el("div", { class: "name", text: r.name }), el("div", { class: "meta", text: r.meta })]));
+    row.appendChild(el("div", {}, [el("div", { class: "val num", text: money(r.value) }), el("div", { class: "share num", text: posTotal > 0 && r.value > 0 ? Math.round(r.value / posTotal * 100) + "%" : "—" })]));
+    if (r.derived) row.appendChild(el("span"));
+    else {
+      const btn = el("button", { class: "edit", type: "button", text: "Update", "aria-label": "Update value of " + r.name });
+      row.appendChild(btn);
+      btn.addEventListener("click", () => {
+        if (!ready) return;
+        const existing = row.querySelector(".aedit"); if (existing) { existing.remove(); return; }
+        const inp = el("input", { type: "text", inputmode: "decimal", value: String(r.value), "aria-label": "New value" });
+        const save = el("button", { class: "btn small", type: "button", text: "Save" });
+        const wrap = el("div", { class: "aedit" }, [el("div", { class: "in" }, [el("span", { class: "cur", text: SYM }), inp]), save]);
+        row.appendChild(wrap); inp.focus(); inp.select();
+        const commit = () => {
+          const v = parseAmount(inp.value);
+          if (v == null || isNaN(v) || v < 0) { toast("Enter a value of zero or more."); return; }
+          const a = cur().assets.find((x) => x.id === r.id); if (!a) return;
+          const i = a.history.findIndex((h) => h.d === TODAY);
+          if (i >= 0) a.history[i].v = v; else { a.history.push({ d: TODAY, v }); a.history.sort((x, y) => x.d < y.d ? -1 : 1); }
+          if (S) saveSettings();
+          toast(r.name + " set to " + money(v));
+          render();
+        };
+        save.addEventListener("click", commit);
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } if (e.key === "Escape") wrap.remove(); });
+      });
+    }
+    list.appendChild(row);
+  });
+}
+
+function renderFlow(slice) {
+  let tin = 0, tout = 0; slice.forEach((p) => { tin += p.in; tout += p.out; });
+  tin = r2(tin); tout = r2(tout);
+  const net = r2(tin - tout);
+  $("flowSub").textContent = rangeLabel();
+  $("kIn").textContent = money(tin); $("kOut").textContent = money(tout);
+  const kn = $("kNet"); kn.textContent = money(net, true); kn.className = "v num " + (net > 0 ? "up" : net < 0 ? "down" : "");
+  const host = $("flowChart"); host.textContent = "";
+  let buckets;
+  if (slice.length > 90) {
+    const map = new Map();
+    slice.forEach((p) => { const w = weekStart(p.d); if (!map.has(w)) map.set(w, { d: w, in: 0, out: 0, week: true }); const b = map.get(w); b.in = r2(b.in + p.in); b.out = r2(b.out + p.out); });
+    buckets = [...map.values()];
+  } else buckets = slice.map((p) => ({ d: p.d, in: p.in, out: p.out, week: false }));
+  const maxIn = Math.max(0, ...buckets.map((b) => b.in)), maxOut = Math.max(0, ...buckets.map((b) => b.out));
+  if (maxIn === 0 && maxOut === 0) { host.appendChild(el("div", { class: "flow-empty", text: "No earnings or spending logged " + rangeLabel() + " yet." })); return; }
+  const W = Math.max(260, host.clientWidth || 340);
+  const mL = 52, mR = 8, titleH = 18, panelH = 72, gap = 14, mB = 24;
+  const per = buckets[0].week ? "week" : "day";
+  const panels = [
+    { key: "in", name: "Earned per " + per, color: "var(--flow-in)", max: maxIn, y: titleH },
+    { key: "out", name: "Spent per " + per, color: "var(--flow-out)", max: maxOut, y: titleH + panelH + gap + titleH },
+  ];
+  const H = panels[1].y + panelH + mB;
+  const pw = W - mL - mR;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Earned and spent per " + per + ", two charts with their own scales" });
+  const tick = (x, yy, text) => svg.appendChild(sv("text", { x, y: yy + 4, "text-anchor": "end", style: "fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums", text }));
+  panels.forEach((p) => {
+    const step = niceStep(Math.max(p.max, 1) / 2);
+    p.top = p.max > 0 ? Math.ceil(p.max / step) * step : step;
+    p.base = p.y + panelH;
+    p.scale = (v) => p.base - (v / p.top) * panelH;
+    svg.appendChild(sv("rect", { x: mL, y: p.y - 14, width: 8, height: 8, rx: 2, style: "fill: " + p.color }));
+    svg.appendChild(sv("text", { x: mL + 13, y: p.y - 6, style: "fill: var(--ink-2); font-size: 11px; font-weight: 500", text: p.name + (p.max === 0 ? " · none in this range" : "") }));
+    svg.appendChild(sv("line", { x1: mL, x2: W - mR, y1: p.y, y2: p.y, style: "stroke: var(--line); stroke-width: 1" }));
+    tick(mL - 8, p.y, axisFmt(p.top, step, p.top));
+    svg.appendChild(sv("line", { x1: mL, x2: W - mR, y1: p.base, y2: p.base, style: "stroke: var(--ink-2); stroke-width: 1" }));
+    tick(mL - 8, p.base, SYM + "0");
+  });
+  const n = buckets.length, slot = pw / n, bw = Math.max(2, Math.min(24, slot - 2));
+  const rr = (x, yTop, w, h) => {
+    if (h < 0.5) return "";
+    const r = Math.min(4, w / 2, h);
+    return `M${x} ${yTop + h} V${yTop + r} Q${x} ${yTop} ${x + r} ${yTop} H${x + w - r} Q${x + w} ${yTop} ${x + w} ${yTop + r} V${yTop + h} Z`;
+  };
+  const tt = el("div", { class: "tt" });
+  const groups = [];
+  buckets.forEach((b, i) => {
+    const cx = mL + slot * i + slot / 2, x = cx - bw / 2;
+    const g = sv("g", { tabindex: "0", role: "img", "aria-label": (b.week ? "Week of " : "") + fmtDay(b.d, true) + ": earned " + money(b.in) + ", spent " + money(b.out) });
+    panels.forEach((p) => {
+      const v = b[p.key]; if (v <= 0) return;
+      const yT = p.scale(v); const d = rr(x, yT, bw, p.base - yT);
+      if (d) g.appendChild(sv("path", { d, style: "fill: " + p.color }));
+    });
+    g.appendChild(sv("rect", { x: mL + slot * i, y: panels[0].y, width: slot, height: panels[1].base - panels[0].y, style: "fill: transparent" }));
+    const show = () => {
+      groups.forEach((o) => { o.style.opacity = o === g ? "1" : ".55"; });
+      tt.textContent = "";
+      tt.appendChild(el("div", {}, [el("i", { class: "k", style: "background: var(--flow-in)" }), el("b", { text: money(b.in) }), " earned"]));
+      tt.appendChild(el("div", {}, [el("i", { class: "k", style: "background: var(--flow-out)" }), el("b", { text: money(b.out) }), " spent"]));
+      tt.appendChild(el("div", { text: (b.week ? "Week of " : "") + weekday(b.d) + " " + fmtDay(b.d, true) + " · net " + money(r2(b.in - b.out), true) }));
+      const scale = host.clientWidth / W;
+      tt.style.left = Math.min(Math.max(cx * scale, 70), host.clientWidth - 70) + "px"; tt.style.top = "0px"; tt.classList.add("show");
+    };
+    const hide = () => { groups.forEach((o) => { o.style.opacity = "1"; }); tt.classList.remove("show"); };
+    g.addEventListener("pointerenter", show); g.addEventListener("pointermove", show); g.addEventListener("pointerleave", hide);
+    g.addEventListener("focus", show); g.addEventListener("blur", hide);
+    groups.push(g); svg.appendChild(g);
+  });
+  const xl = [0]; if (n > 2) xl.push(Math.floor((n - 1) / 2)); if (n > 1) xl.push(n - 1);
+  xl.forEach((i, k) => {
+    const anchor = k === 0 && n > 1 ? "start" : (i === n - 1 && n > 1) ? "end" : "middle";
+    const xx = anchor === "start" ? mL : anchor === "end" ? W - mR : mL + slot * i + slot / 2;
+    svg.appendChild(sv("text", { x: xx, y: H - 6, "text-anchor": anchor, style: "fill: var(--ink-2); font-size: 11px", text: fmtDay(buckets[i].d) }));
+  });
+  host.appendChild(svg); host.appendChild(tt);
+}
+
+function renderLedger(daily) {
+  const body = $("ledgerBody"); body.textContent = "";
+  const nwByDay = {}; daily.forEach((p) => { nwByDay[p.d] = p.nw; });
+  const days = allItems().map((it) => it.day).filter((d, i, a) => a.indexOf(d) === i).sort().reverse();
+  $("ledgerNone").hidden = days.length > 0;
+  $("moreBtn").hidden = days.length <= shown;
+  days.slice(0, shown).forEach((dk) => {
+    const t = dayTotals(dk);
+    const tr = el("tr", { class: "day", tabindex: "0", "aria-expanded": expanded[dk] ? "true" : "false" });
+    tr.appendChild(el("td", {}, [el("span", { class: "d", text: fmtDay(dk) }), el("span", { class: "wd", text: weekday(dk) + (dk === TODAY ? " · today" : "") })]));
+    tr.appendChild(el("td", { class: t.in ? "in" : "", text: t.in ? money(t.in, true) : "—" }));
+    tr.appendChild(el("td", { class: t.out ? "out" : "", text: t.out ? money(-t.out, true) : "—" }));
+    tr.appendChild(el("td", { text: nwByDay[dk] != null ? money(nwByDay[dk]) : "—" }));
+    const toggle = () => { expanded[dk] = !expanded[dk]; render(); };
+    tr.addEventListener("click", toggle);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    body.appendChild(tr);
+    if (expanded[dk]) {
+      const td = el("td", { colspan: "4" });
+      t.items.slice().sort((a, b) => a.ts - b.ts).forEach((it) => {
+        const row = el("div", { class: "item" });
+        row.appendChild(el("span", { class: "amt num " + it.t, text: money(it.t === "in" ? it.a : -it.a, true) }));
+        row.appendChild(el("span", { class: "note", text: it.n || (it.t === "in" ? "Earned" : "Spent") }));
+        const ed = el("button", { type: "button", text: "Edit" });
+        ed.addEventListener("click", () => startEdit(it, dk));
+        const del = el("button", { type: "button", text: "Delete" });
+        del.addEventListener("click", () => {
+          if (!del.classList.contains("confirm")) { del.classList.add("confirm"); del.textContent = "Tap again to delete"; setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Delete"; }, 3000); return; }
+          removeItem(it.id, dk); saveMonth(dk.slice(0, 7)); toast("Entry deleted"); render();
+        });
+        row.appendChild(ed); row.appendChild(del);
+        td.appendChild(row);
+      });
+      body.appendChild(el("tr", { class: "items" }, [td]));
+    }
+  });
+}
+
+function renderSettings() {
+  const s = cur();
+  const sel = $("sCurrency"); if (sel.value !== s.currency) sel.value = s.currency;
+  const cash = $("sCash"); if (document.activeElement !== cash) cash.value = s.startingCash ? String(s.startingCash) : "";
+  const adm = $("assetAdmin"); adm.textContent = "";
+  if (!s.assets.length) adm.appendChild(el("p", { text: "No assets yet. Add one below." }));
+  s.assets.forEach((a) => {
+    const r = el("div", { class: "r" });
+    r.appendChild(el("span", {}, [el("i", { class: "sw", style: "display:inline-block;vertical-align:-1px;margin-right:8px;background:" + slotColor(a.slot) }), a.name + " · " + money(currentAssetValue(a))]));
+    const rm = el("button", { class: "btn danger", type: "button", text: "Remove" });
+    rm.addEventListener("click", () => {
+      if (!rm.classList.contains("confirm")) { rm.classList.add("confirm"); rm.textContent = "Tap again to remove"; setTimeout(() => { rm.classList.remove("confirm"); rm.textContent = "Remove"; }, 3000); return; }
+      s.assets = s.assets.filter((x) => x.id !== a.id); if (S) saveSettings(); toast(a.name + " removed"); render();
+    });
+    r.appendChild(rm); adm.appendChild(r);
+  });
+}
+
+/* ---------- mutations ---------- */
+function addItem(dk, t, a, n) {
+  const mk = dk.slice(0, 7);
+  if (!M[mk]) M[mk] = { days: {} };
+  if (!M[mk].days[dk]) M[mk].days[dk] = [];
+  M[mk].days[dk].push({ id: uid(), t, a: r2(a), n: (n || "").trim().slice(0, 80), ts: Date.now() });
+}
+function removeItem(id, dk) {
+  const mk = dk.slice(0, 7);
+  if (!M[mk] || !M[mk].days[dk]) return;
+  M[mk].days[dk] = M[mk].days[dk].filter((it) => it.id !== id);
+  if (!M[mk].days[dk].length) delete M[mk].days[dk];
+}
+function startEdit(it, dk) {
+  editing = { id: it.id, day: dk };
+  dateTouched = true;
+  $("fDate").value = dk;
+  $("fIn").value = it.t === "in" ? String(it.a) : "";
+  $("fOut").value = it.t === "out" ? String(it.a) : "";
+  $("fNote").value = it.n || "";
+  render();
+  document.querySelector(".log").scrollIntoView({ behavior: "smooth", block: "start" });
+  $(it.t === "in" ? "fIn" : "fOut").focus();
+}
+function cancelEdit() { editing = null; dateTouched = false; $("fIn").value = ""; $("fOut").value = ""; $("fNote").value = ""; render(); }
+
+function onSubmit(e) {
+  e.preventDefault();
+  if (!ready) { toast("Still loading your data. One moment."); return; }
+  TODAY = todayKey();
+  const dk = dateTouched ? $("fDate").value : TODAY;
+  if (!isKey(dk)) { toast("Pick a day first."); return; }
+  if (dk > TODAY) { toast("Pick today or an earlier day."); return; }
+  const vin = parseAmount($("fIn").value), vout = parseAmount($("fOut").value);
+  if ((vin == null && vout == null)) { toast("Enter an amount earned or spent."); return; }
+  if (isNaN(vin) || isNaN(vout) || vin < 0 || vout < 0) { toast("Amounts must be numbers of zero or more."); return; }
+  const note = $("fNote").value;
+  const wasNew = commitDraft();
+  const months = new Set([dk.slice(0, 7)]);
+  if (editing) { removeItem(editing.id, editing.day); months.add(editing.day.slice(0, 7)); }
+  const parts = [];
+  if (vin > 0) { addItem(dk, "in", vin, note); parts.push(money(vin, true) + " earned"); }
+  if (vout > 0) { addItem(dk, "out", vout, note); parts.push(money(-vout, true) + " spent"); }
+  if (!parts.length) { toast("Enter an amount above zero."); if (wasNew) {} return; }
+  months.forEach((mk) => saveMonth(mk));
+  toast((editing ? "Updated: " : "Saved: ") + parts.join(", ") + " on " + fmtDay(dk));
+  editing = null; dateTouched = false;
+  $("fIn").value = ""; $("fOut").value = ""; $("fNote").value = "";
+  expanded[dk] = true;
+  render();
+}
+
+/* ---------- settings sheet ---------- */
+function openSheet() { $("sheetBg").classList.add("open"); $("sheet").classList.add("open"); renderSettings(); }
+function closeSheet() { $("sheetBg").classList.remove("open"); $("sheet").classList.remove("open"); }
+function exportJSON() { return JSON.stringify({ app: "net-worth-ledger", v: 1, S: cur(), M }, null, 0); }
+function importJSON(text) {
+  let o; try { o = JSON.parse(text); } catch (e) { toast("That text isn't a backup from this page."); return; }
+  if (!o || typeof o !== "object" || !o.S) { toast("That text isn't a backup from this page."); return; }
+  S = normalizeSettings(o.S); draft = null; M = normalizeMonths(o.M);
+  saveSettings(); Object.keys(M).forEach((mk) => saveMonth(mk));
+  toast("Backup restored"); render();
+}
+
+/* ---------- boot ---------- */
+function wire() {
+  [$("setupCurrency"), $("sCurrency")].forEach((sel) => {
+    CURRENCIES.forEach(([code, name]) => sel.appendChild(el("option", { value: code, text: code + " · " + name })));
+  });
+  $("setupCurrency").addEventListener("change", (e) => { cur().currency = e.target.value; render(); });
+  $("sCurrency").addEventListener("change", (e) => { cur().currency = e.target.value; if (S) saveSettings(); render(); });
+  $("setupCash").addEventListener("input", (e) => { const v = parseAmount(e.target.value); if (v != null && !isNaN(v)) cur().startingCash = v; });
+  $("sCash").addEventListener("change", (e) => {
+    const v = parseAmount(e.target.value); if (v == null) { cur().startingCash = 0; } else if (isNaN(v)) { toast("Starting cash must be a number."); return; } else cur().startingCash = v;
+    if (S) saveSettings(); render();
+  });
+  $("startTracking").addEventListener("click", () => {
+    if (!ready) return;
+    const v = parseAmount($("setupCash").value); if (v != null && !isNaN(v)) draft.startingCash = v;
+    draft.startDate = TODAY;
+    draft.assets.forEach((a) => a.history.forEach((h) => { if (h.d > TODAY) h.d = TODAY; }));
+    commitDraft(); toast("Your ledger is saved. Log today below."); render();
+  });
+  $("logForm").addEventListener("submit", onSubmit);
+  $("cancelEdit").addEventListener("click", cancelEdit);
+  $("fDate").addEventListener("input", () => { dateTouched = true; });
+  $("ranges").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-range]"); if (!b) return;
+    range = b.dataset.range;
+    document.querySelectorAll("#ranges .chip").forEach((c) => c.setAttribute("aria-pressed", c === b ? "true" : "false"));
+    try { localStorage.setItem(LS_RANGE, range); } catch (err) {}
+    render();
+  });
+  $("moreBtn").addEventListener("click", () => { shown += PAGE; render(); });
+  $("openSettings").addEventListener("click", openSheet);
+  $("closeSettings").addEventListener("click", closeSheet);
+  $("sheetBg").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sheet").classList.contains("open")) closeSheet(); });
+  $("addAsset").addEventListener("click", () => {
+    if (!ready) return;
+    const name = $("newAssetName").value.trim().slice(0, 30); const v = parseAmount($("newAssetValue").value);
+    if (!name) { toast("Give the asset a name."); return; }
+    if (v == null || isNaN(v) || v < 0) { toast("Enter the asset's value."); return; }
+    const s = cur(); s.assets.push({ id: uid(), name, slot: nextSlot(s.assets), history: [{ d: TODAY, v }] });
+    if (S) saveSettings(); $("newAssetName").value = ""; $("newAssetValue").value = ""; toast(name + " added"); render();
+  });
+  $("copyData").addEventListener("click", async () => {
+    const text = exportJSON();
+    try { await navigator.clipboard.writeText(text); toast("Copied. Paste it somewhere safe."); }
+    catch (e) { $("dataBox").value = text; toast("Copy blocked here. Select the text below and copy it."); }
+  });
+  $("showData").addEventListener("click", () => { $("dataBox").value = exportJSON(); });
+  $("restoreData").addEventListener("click", () => { if (!ready) return; const t = $("dataBox").value.trim(); if (!t) { toast("Paste a backup first."); return; } importJSON(t); });
+  const wipe = $("wipeData");
+  wipe.addEventListener("click", () => {
+    if (!ready) return;
+    if (!wipe.classList.contains("confirm")) { wipe.classList.add("confirm"); wipe.textContent = "Tap again to delete everything"; setTimeout(() => { wipe.classList.remove("confirm"); wipe.textContent = "Delete all data"; }, 4000); return; }
+    wipe.classList.remove("confirm"); wipe.textContent = "Delete all data";
+    wipeAll(); closeSheet(); toast("All data deleted");
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && todayKey() !== TODAY) render(); });
+  let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+  try { const r = localStorage.getItem(LS_RANGE); if (["7", "30", "90", "all"].includes(r)) { range = r; document.querySelectorAll("#ranges .chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.range === r ? "true" : "false")); } } catch (e) {}
+}
+
+function start(snap) {
+  wire();
+  setCurrency("USD");
+  if (snap && snap.form) {
+    const f = snap.form;
+    if (f.in) $("fIn").value = f.in; if (f.out) $("fOut").value = f.out; if (f.note) $("fNote").value = f.note;
+    if (f.date && isKey(f.date)) { $("fDate").value = f.date; dateTouched = true; }
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && typeof hot.snapshot === "function") {
+    hot.snapshot(() => ({ form: { in: $("fIn").value, out: $("fOut").value, note: $("fNote").value, date: dateTouched ? $("fDate").value : "" } }));
+  }
+  $("todayLabel").textContent = weekday(TODAY) + " " + fmtDay(TODAY);
+  $("fDate").value = $("fDate").value || TODAY;
+  draft = defaultSettings();
+  render();
+  initStorage();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && typeof hot.ready === "function") hot.ready(start); else start((hot && hot.data) || {});
+// Offline support when self-hosted (not inside the Claude viewer, which has no service workers).
+if (!window.claude && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+})();
+</script>
+</body>
+</html>
