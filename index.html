@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Net worth ledger</title>
-<meta name="claude:search" content="A personal finance tracker that shows your total net worth and lets you log what you earned and spent each day. It adds up your assets, such as silver and stocks, plus the cash you build from daily earnings minus spending, and charts how the total changes over time. Looks like a mobile money app with a big net worth figure, a daily entry form, an asset breakdown, a cash flow bar chart and a day-by-day ledger. Also called a budget tracker, money diary or wealth dashboard.">
+<meta name="claude:search" content="A personal finance tracker that shows your total net worth and lets you log what you earned and spent each day. It adds up your assets, such as silver and stocks, plus the cash you build from daily earnings minus spending, and charts how the total changes over time. You can also set savings goals with a target and a date and allocate part of your net worth to each, with a progress bar per goal. Looks like a mobile money app with a big net worth figure, a daily entry form, goal meters, an asset breakdown, a cash flow bar chart and a day-by-day ledger. Also called a budget tracker, money diary or wealth dashboard.">
 <meta name="theme-color" content="#1c2128">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -208,6 +208,34 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 .form-actions .btn { flex: 1; }
 .editing-note { font-size: 13px; color: var(--ink-2); }
 
+/* Goals */
+.goals .card-head { flex-wrap: wrap; margin-bottom: 10px; }
+.goals .sum { font-size: 13px; color: var(--ink-2); flex-basis: 100%; }
+.goals .sum.over { color: var(--bad); }
+.glist { display: grid; }
+.goal { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.goal:first-child { border-top: 0; padding-top: 0; }
+.goal .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.goal .gname { font-weight: 600; }
+.goal .gdue { font-size: 12px; color: var(--ink-2); margin-left: 6px; }
+.goal .gpct { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 18%, var(--card)); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.goal.reached .meter { background: color-mix(in srgb, var(--good) 18%, var(--card)); }
+.goal.reached .meter > span { background: var(--good); }
+.goal .figs { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.goal .figs b { color: var(--ink); font-weight: 600; }
+.goal .ok { color: var(--good); font-weight: 600; white-space: nowrap; }
+.goal .adjust { border: 1px solid var(--line); background: transparent; border-radius: 8px; height: 30px; padding: 0 10px; font-size: 13px; color: var(--ink-2); }
+.gedit { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.gedit .in { background: var(--card); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 11px; font-size: 13px; color: var(--ink); }
+.gedit .form-actions .btn { flex: initial; }
+.gedit .form-actions .btn.primary { flex: 1; }
+.addgoal { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.muted { color: var(--ink-2); font-size: 13px; padding: 4px 0 8px; }
+
 /* Assets */
 .segbar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--line); margin-bottom: 12px; }
 .segbar span { display: block; height: 100%; min-width: 0; }
@@ -364,6 +392,20 @@ claude-share { display: block; }
         <button class="btn ghost" id="cancelEdit" type="button" hidden>Cancel</button>
       </div>
       <div class="editing-note" id="editingNote" hidden></div>
+    </form>
+  </section>
+
+  <section class="card goals" aria-labelledby="goalsTitle">
+    <div class="card-head"><h2 id="goalsTitle">Savings goals</h2><span class="sum" id="goalsSum"></span></div>
+    <div class="glist" id="glist"></div>
+    <div class="muted" id="goalsNone" hidden>No goals yet. Add one below, then set aside part of your net worth for it.</div>
+    <form class="addgoal" id="goalForm" autocomplete="off">
+      <div class="field"><label for="gName">New goal</label><div class="in"><input id="gName" type="text" maxlength="40" placeholder="Emergency fund, holiday, new car…"></div></div>
+      <div class="row2">
+        <div class="field"><label for="gTarget">Target</label><div class="in"><span class="cur cur-sym">$</span><input id="gTarget" type="text" inputmode="decimal" placeholder="5000"></div></div>
+        <div class="field"><label for="gDue">By (optional)</label><div class="in"><input id="gDue" type="date"></div></div>
+      </div>
+      <div class="form-actions"><button class="btn ghost" id="addGoalBtn" type="submit">Add goal</button></div>
     </form>
   </section>
 
@@ -545,6 +587,7 @@ let range = "30";
 let expanded = {};
 let shown = PAGE;
 let editing = null;  // { id, day }
+let goalEditing = null; // goal id with its editor open
 let dateTouched = false;
 let TODAY = todayKey();
 let storage = { settingsRef: null, monthsRef: null };
@@ -556,6 +599,7 @@ function defaultSettings() {
       { id: "silver", name: "Silver", slot: 2, history: [{ d: TODAY, v: 1200 }] },
       { id: "stocks", name: "Stock market", slot: 3, history: [{ d: TODAY, v: 10000 }] },
     ],
+    goals: [],
     updatedAt: Date.now(),
   };
 }
@@ -571,8 +615,20 @@ function normalizeSettings(o) {
     slot: Number.isInteger(a.slot) ? a.slot : 0,
     history: Array.isArray(a.history) ? a.history.filter((h) => h && isKey(h.d) && isFinite(Number(h.v))).map((h) => ({ d: h.d, v: r2(Number(h.v)) })).sort((x, y) => x.d < y.d ? -1 : 1) : [],
   })) : [];
+  s.goals = normalizeGoals(o.goals);
   s.updatedAt = Number(o.updatedAt) || Date.now();
   return s;
+}
+function normalizeGoals(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.filter((g) => g && typeof g === "object").map((g, i) => ({
+    id: typeof g.id === "string" ? g.id : "g" + i,
+    name: typeof g.name === "string" ? g.name.slice(0, 40) : "Goal",
+    target: isFinite(Number(g.target)) ? Math.max(0, r2(Number(g.target))) : 0,
+    allocated: isFinite(Number(g.allocated)) ? Math.max(0, r2(Number(g.allocated))) : 0,
+    due: isKey(g.due) ? g.due : "",
+    created: isKey(g.created) ? g.created : TODAY,
+  }));
 }
 function normalizeMonths(o) {
   const out = {};
@@ -791,6 +847,7 @@ function render() {
   const slice = rangeSlice(daily);
   renderHero(daily, slice);
   renderLog();
+  renderGoals(daily);
   renderAssets(daily);
   renderFlow(slice);
   renderLedger(daily);
@@ -900,6 +957,96 @@ function renderLog() {
   $("cancelEdit").hidden = !editing;
   $("editingNote").hidden = !editing;
   if (editing) $("editingNote").textContent = "Editing an entry from " + fmtDay(editing.day) + ". Saving replaces it.";
+}
+
+function goalFree(goals, nw) { return r2(nw - goals.reduce((a, g) => a + g.allocated, 0)); }
+function renderGoals(daily) {
+  const s = cur();
+  if (!s.goals) s.goals = [];
+  const nw = daily[daily.length - 1].nw;
+  const goals = s.goals;
+  const allocated = r2(goals.reduce((a, g) => a + g.allocated, 0));
+  const free = goalFree(goals, nw);
+  const sum = $("goalsSum");
+  sum.classList.toggle("over", free < 0);
+  if (!goals.length) sum.textContent = "Set aside parts of your net worth";
+  else if (free < 0) sum.textContent = money(allocated) + " allocated · " + money(-free) + " more than you have";
+  else sum.textContent = money(allocated) + " allocated · " + money(free) + " free";
+  $("goalsNone").hidden = goals.length > 0;
+  const list = $("glist"); list.textContent = "";
+  goals.forEach((g) => {
+    const pct = g.target > 0 ? Math.min(100, g.allocated / g.target * 100) : 0;
+    const reached = g.target > 0 && g.allocated >= g.target;
+    const row = el("div", { class: "goal" + (reached ? " reached" : "") });
+    const top = el("div", { class: "top" });
+    top.appendChild(el("div", {}, [el("span", { class: "gname", text: g.name }), g.due ? el("span", { class: "gdue", text: "by " + fmtDay(g.due, true) }) : null]));
+    top.appendChild(el("span", { class: "gpct num", text: Math.round(pct) + "%" }));
+    row.appendChild(top);
+    const meter = el("div", { class: "meter", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct)), "aria-label": g.name + ": " + money(g.allocated) + " of " + money(g.target) });
+    meter.appendChild(el("span", { style: "width:" + pct.toFixed(1) + "%" }));
+    row.appendChild(meter);
+    const figs = el("div", { class: "figs" });
+    figs.appendChild(el("span", {}, [el("b", { class: "num", text: money(g.allocated) }), " of " + money(g.target)]));
+    if (reached) figs.appendChild(el("span", { class: "ok", text: "\u2713 Reached" }));
+    else {
+      const left = r2(g.target - g.allocated);
+      let t = money(left) + " to go";
+      if (g.due && g.due > TODAY) { const weeks = Math.max(1, daysBetween(TODAY, g.due) / 7); t += " · " + money(r2(left / weeks)) + " a week to make it"; }
+      else if (g.due) t += " · past its date";
+      figs.appendChild(el("span", { text: t }));
+    }
+    const adj = el("button", { class: "adjust", type: "button", text: goalEditing === g.id ? "Close" : "Adjust", "aria-expanded": goalEditing === g.id ? "true" : "false" });
+    adj.addEventListener("click", () => { goalEditing = goalEditing === g.id ? null : g.id; render(); if (goalEditing) { const f = $("geAlloc"); if (f) { f.focus(); f.select(); } } });
+    figs.appendChild(adj);
+    row.appendChild(figs);
+    if (goalEditing === g.id) row.appendChild(buildGoalEditor(g, free));
+    list.appendChild(row);
+  });
+}
+function buildGoalEditor(g, free) {
+  const box = el("div", { class: "gedit" });
+  const field = (label, input, withCur) => el("div", { class: "field" }, [el("label", { for: input.id, text: label }), el("div", { class: "in" }, [withCur ? el("span", { class: "cur", text: SYM }) : null, input])]);
+  const alloc = el("input", { id: "geAlloc", type: "text", inputmode: "decimal", value: String(g.allocated) });
+  const target = el("input", { id: "geTarget", type: "text", inputmode: "decimal", value: String(g.target) });
+  const due = el("input", { id: "geDue", type: "date", value: g.due });
+  const name = el("input", { id: "geName", type: "text", maxlength: "40", value: g.name });
+  box.appendChild(field("Set aside for this goal", alloc, true));
+  const chips = el("div", { class: "chips" });
+  const bump = (n) => { const v = parseAmount(alloc.value); alloc.value = String(r2((isNaN(v) || v == null ? 0 : v) + n)); };
+  [50, 100, 500].forEach((n) => { const b = el("button", { type: "button", text: "+" + n }); b.addEventListener("click", () => bump(n)); chips.appendChild(b); });
+  const maxBtn = el("button", { type: "button", text: "As much as possible" });
+  maxBtn.addEventListener("click", () => { alloc.value = String(r2(Math.max(g.allocated, Math.min(g.target, g.allocated + Math.max(0, free))))); });
+  chips.appendChild(maxBtn);
+  const clr = el("button", { type: "button", text: "None" }); clr.addEventListener("click", () => { alloc.value = "0"; }); chips.appendChild(clr);
+  box.appendChild(chips);
+  box.appendChild(el("p", { class: "muted", text: free >= 0 ? money(free) + " of your net worth is not set aside for any goal yet." : "Your goals add up to more than your net worth right now." }));
+  box.appendChild(el("div", { class: "row2" }, [field("Target", target, true), field("By", due, false)]));
+  box.appendChild(field("Name", name, false));
+  const save = el("button", { class: "btn primary", type: "button", text: "Save" });
+  const rm = el("button", { class: "btn danger", type: "button", text: "Remove" });
+  const cancel = el("button", { class: "btn ghost", type: "button", text: "Cancel" });
+  box.appendChild(el("div", { class: "form-actions" }, [save, rm, cancel]));
+  cancel.addEventListener("click", () => { goalEditing = null; render(); });
+  rm.addEventListener("click", () => {
+    if (!rm.classList.contains("confirm")) { rm.classList.add("confirm"); rm.textContent = "Tap again"; setTimeout(() => { rm.classList.remove("confirm"); rm.textContent = "Remove"; }, 3000); return; }
+    const s = cur(); s.goals = s.goals.filter((x) => x.id !== g.id); goalEditing = null; if (S) saveSettings(); toast(g.name + " removed"); render();
+  });
+  const commit = () => {
+    const a = parseAmount(alloc.value), t = parseAmount(target.value), nm = name.value.trim().slice(0, 40), d = due.value;
+    if (!nm) { toast("Give the goal a name."); return; }
+    if (t == null || isNaN(t) || t <= 0) { toast("Enter a target above zero."); return; }
+    const av = a == null ? 0 : a;
+    if (isNaN(av) || av < 0) { toast("The amount set aside must be zero or more."); return; }
+    if (d && !isKey(d)) { toast("Pick a valid date or leave it empty."); return; }
+    const extra = r2(av - g.allocated);
+    if (extra > 0 && extra > free + 0.005) { toast("Only " + money(Math.max(0, free)) + " is free to set aside."); return; }
+    g.name = nm; g.target = t; g.allocated = r2(av); g.due = d || "";
+    goalEditing = null; if (S) saveSettings();
+    toast(g.allocated >= g.target ? nm + " reached!" : money(g.allocated) + " set aside for " + nm); render();
+  };
+  save.addEventListener("click", commit);
+  [alloc, target, name].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } if (e.key === "Escape") { goalEditing = null; render(); } }));
+  return box;
 }
 
 function renderAssets(daily) {
@@ -1169,6 +1316,20 @@ function wire() {
     commitDraft(); toast("Your ledger is saved. Log today below."); render();
   });
   $("logForm").addEventListener("submit", onSubmit);
+  $("goalForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!ready) { toast("Still loading your data. One moment."); return; }
+    const nm = $("gName").value.trim().slice(0, 40), t = parseAmount($("gTarget").value), d = $("gDue").value;
+    if (!nm) { toast("Give the goal a name."); return; }
+    if (t == null || isNaN(t) || t <= 0) { toast("Enter a target above zero."); return; }
+    if (d && !isKey(d)) { toast("Pick a valid date or leave it empty."); return; }
+    const s = cur(); if (!s.goals) s.goals = [];
+    const g = { id: uid(), name: nm, target: t, allocated: 0, due: d || "", created: TODAY };
+    s.goals.push(g); if (S) saveSettings();
+    $("gName").value = ""; $("gTarget").value = ""; $("gDue").value = "";
+    goalEditing = g.id; toast(nm + " added. Now set aside some money for it."); render();
+    const f = $("geAlloc"); if (f) { f.focus(); f.select(); }
+  });
   $("cancelEdit").addEventListener("click", cancelEdit);
   $("fDate").addEventListener("input", () => { dateTouched = true; });
   $("ranges").addEventListener("click", (e) => {

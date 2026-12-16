@@ -1,5 +1,5 @@
 /* Offline cache for the net worth ledger. Bump CACHE when files change. */
-const CACHE = "nwl-v1";
+const CACHE = "nwl-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
