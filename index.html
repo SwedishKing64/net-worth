@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Net worth ledger</title>
 <meta name="claude:search" content="A personal finance tracker that shows your total net worth and lets you log what you earned and spent each day. It adds up your assets, such as silver and stocks, plus the cash you build from daily earnings minus spending, and charts how the total changes over time. You can also set savings goals with a target and a date and allocate part of your net worth to each, with a progress bar per goal. Looks like a mobile money app with a big net worth figure, a daily entry form, goal meters, an asset breakdown, a cash flow bar chart and a day-by-day ledger. Also called a budget tracker, money diary or wealth dashboard.">
+<meta property="og:title" content="Net worth ledger">
+<meta property="og:description" content="Track your net worth, set savings goals and log what you earn and spend each day. Your numbers stay on your own phone.">
+<meta property="og:image" content="https://swedishking64.github.io/net-worth/icon-512.png">
+<meta property="og:url" content="https://swedishking64.github.io/net-worth/">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#1c2128">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -138,7 +143,8 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .card-head h2 { font-size: 17px; font-weight: 600; }
-.card-head .sub { color: var(--ink-2); font-size: 13px; }
+.card-head .sub { color: var(--ink-2); font-size: 13px; margin-left: auto; }
+.card-head .btn.small { height: 30px; font-size: 13px; }
 
 /* Hero */
 .hero {
@@ -355,7 +361,7 @@ claude-share { display: block; }
 
   <div class="banner" id="firstRun" hidden>
     <h2>Start your ledger</h2>
-    <p id="firstRunText">Your silver and stocks are filled in below from what you told me. Adjust anything with Update, pick your currency, then save to start tracking.</p>
+    <p id="firstRunText">Pick your currency and enter the cash you hold now. Add what you own, such as savings, stocks, crypto or a car, with the Add button in the assets card. Then save to start tracking.</p>
     <div class="inline">
       <div class="field"><label for="setupCurrency">Currency</label><div class="in"><select id="setupCurrency"></select></div></div>
       <div class="field"><label for="setupCash">Cash you hold now</label><div class="in"><span class="cur" id="setupCashCur">$</span><input id="setupCash" type="text" inputmode="decimal" placeholder="0"></div></div>
@@ -410,7 +416,7 @@ claude-share { display: block; }
   </section>
 
   <section class="card" aria-labelledby="assetsTitle">
-    <div class="card-head"><h2 id="assetsTitle">What it is made of</h2><span class="sub" id="assetsSub"></span></div>
+    <div class="card-head"><h2 id="assetsTitle">What it is made of</h2><span class="sub" id="assetsSub"></span><button class="btn ghost small" id="addAssetShortcut" type="button">Add asset</button></div>
     <div class="segbar" id="segbar" aria-hidden="true"></div>
     <div class="alist" id="alist"></div>
   </section>
@@ -460,11 +466,13 @@ claude-share { display: block; }
     </div>
   </section>
   <section>
-    <h3>Add to your home screen</h3>
+    <h3>Install and share</h3>
     <ol>
       <li>iPhone or iPad: open this page in Safari, tap Share, then “Add to Home Screen”.</li>
       <li>Android: open it in Chrome, tap the ⋮ menu, then “Add to Home screen”.</li>
     </ol>
+    <p>Anyone can use this app. Each person's numbers stay on their own phone, so sharing the link shares nothing of yours.</p>
+    <div class="inline"><button class="btn ghost small" id="shareApp" type="button">Share this app with a friend</button></div>
   </section>
   <section>
     <h3>Backup</h3>
@@ -491,6 +499,7 @@ claude-share { display: block; }
 const CURRENCIES = [["USD","US dollar"],["GBP","British pound"],["EUR","Euro"],["AUD","Australian dollar"],["CAD","Canadian dollar"],["NZD","New Zealand dollar"],["CHF","Swiss franc"],["SEK","Swedish krona"],["NOK","Norwegian krone"],["DKK","Danish krone"],["JPY","Japanese yen"],["INR","Indian rupee"],["ZAR","South African rand"],["SGD","Singapore dollar"],["HKD","Hong Kong dollar"],["BRL","Brazilian real"],["MXN","Mexican peso"],["PLN","Polish zloty"],["CZK","Czech koruna"],["AED","UAE dirham"]];
 const LS_KEY = "nwt.v1";
 const LS_RANGE = "nwt.range";
+const PUBLIC_URL = "https://swedishking64.github.io/net-worth/";
 const PAGE = 14;
 
 /* ---------- small helpers ---------- */
@@ -595,10 +604,7 @@ let storage = { settingsRef: null, monthsRef: null };
 function defaultSettings() {
   return {
     v: 1, currency: "USD", startingCash: 0, startDate: TODAY,
-    assets: [
-      { id: "silver", name: "Silver", slot: 2, history: [{ d: TODAY, v: 1200 }] },
-      { id: "stocks", name: "Stock market", slot: 3, history: [{ d: TODAY, v: 10000 }] },
-    ],
+    assets: [],
     goals: [],
     updatedAt: Date.now(),
   };
@@ -1219,7 +1225,7 @@ function renderSettings() {
   const sel = $("sCurrency"); if (sel.value !== s.currency) sel.value = s.currency;
   const cash = $("sCash"); if (document.activeElement !== cash) cash.value = s.startingCash ? String(s.startingCash) : "";
   const adm = $("assetAdmin"); adm.textContent = "";
-  if (!s.assets.length) adm.appendChild(el("p", { text: "No assets yet. Add one below." }));
+  if (!s.assets.length) adm.appendChild(el("p", { text: "No assets yet. Add one below, for example savings, stocks, crypto, a car or a house." }));
   s.assets.forEach((a) => {
     const r = el("div", { class: "r" });
     r.appendChild(el("span", {}, [el("i", { class: "sw", style: "display:inline-block;vertical-align:-1px;margin-right:8px;background:" + slotColor(a.slot) }), a.name + " · " + money(currentAssetValue(a))]));
@@ -1341,6 +1347,7 @@ function wire() {
   });
   $("moreBtn").addEventListener("click", () => { shown += PAGE; render(); });
   $("openSettings").addEventListener("click", openSheet);
+  $("addAssetShortcut").addEventListener("click", () => { openSheet(); setTimeout(() => { const f = $("newAssetName"); f.scrollIntoView({ block: "center" }); f.focus(); }, 300); });
   $("closeSettings").addEventListener("click", closeSheet);
   $("sheetBg").addEventListener("click", closeSheet);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sheet").classList.contains("open")) closeSheet(); });
@@ -1358,6 +1365,13 @@ function wire() {
     catch (e) { $("dataBox").value = text; toast("Copy blocked here. Select the text below and copy it."); }
   });
   $("showData").addEventListener("click", () => { $("dataBox").value = exportJSON(); });
+  $("shareApp").addEventListener("click", async () => {
+    const url = window.claude ? PUBLIC_URL : location.href.split("#")[0];
+    const data = { title: "Net worth ledger", text: "A simple, private tracker for your net worth, savings goals and daily spending. Open it and add it to your home screen.", url };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Send it to your friend."); }
+    catch (e) { $("dataBox").value = url; toast("Copy blocked here. The link is in the text box below."); }
+  });
   $("restoreData").addEventListener("click", () => { if (!ready) return; const t = $("dataBox").value.trim(); if (!t) { toast("Paste a backup first."); return; } importJSON(t); });
   const wipe = $("wipeData");
   wipe.addEventListener("click", () => {

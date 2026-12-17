@@ -9,7 +9,7 @@ Live page: https://swedishking64.github.io/net-worth/
 1. Open the live page in Safari (iPhone) or Chrome (Android).
 2. iPhone: tap Share, then "Add to Home Screen". Android: tap the menu, then "Add to Home screen".
 
-Your entries are saved on the device itself (browser storage) and never uploaded. Use "Copy my data" in Settings to keep a backup.
+Anyone can use it: send the live link to a friend and they get their own empty copy. Each person's entries are saved on their own device (browser storage) and never uploaded. Use "Copy my data" in Settings to keep a backup.
 
 ## Files
 
